@@ -13,6 +13,19 @@
       "archive_format": "zip",
       "enabled": false,
       "notes": "Remote inference service must download, validate, extract, and cache this archive before enabling the model."
+    },
+    {
+      "id": "hf-dafeiyu-rvc-v2",
+      "name": "DaFeiYu RVC v2 (40 kHz, F0)",
+      "engine": "rvc-v2",
+      "language": "zh",
+      "sample_rate": 40000,
+      "f0": true,
+      "source_page": "https://huggingface.co/YukiKaze1337/DaFeiYu_rvc_v2_40k",
+      "checkpoint_file": "dafeiyu.pth",
+      "index_file": "added_IVF1314_Flat_nprobe_1_dafeiyu_v2.index",
+      "enabled": false,
+      "notes": "Hugging Face test model. Import through /v1/library/huggingface/import; keep inactive until readiness and a short conversion test pass. Start with semitone_shift=0."
     }
   ]
 }
