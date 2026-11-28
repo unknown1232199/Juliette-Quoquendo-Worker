@@ -68,7 +68,7 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
             return audio
         raise RVCError("RVC only accepts WAV audio from the TTS provider")
     if len(audio) > MAX_AUDIO:
-        if config.get("rvc_fallback", True):
+        if config.get("rvc_fallback", False):
             return audio
         raise RVCError("TTS WAV exceeds the 12 MB RVC limit")
 
@@ -87,6 +87,6 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
             raise RVCError("Converted WAV exceeds the 12 MB limit")
         return converted
     except Exception:
-        if config.get("rvc_fallback", True):
+        if config.get("rvc_fallback", False):
             return audio
         raise
