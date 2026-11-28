@@ -75,8 +75,8 @@ class RVCAdapterTests(unittest.TestCase):
             unvoiced_protection=0.33,
         )
         payload = urlopen.call_args.args[0].data
-        self.assertIn(b'name="f0_method"\\r\\n\\r\\nrmvpe\\r\\n', payload)
-        self.assertIn(b'name="semitone_shift"\\r\\n\\r\\n0\\r\\n', payload)
+        self.assertIn(b'name="f0_method"\r\n\r\nrmvpe\r\n', payload)
+        self.assertIn(b'name="semitone_shift"\r\n\r\n0\r\n', payload)
 
     def test_validates_conversion_options(self):
         with self.assertRaises(ValueError):
