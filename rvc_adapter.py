@@ -25,14 +25,14 @@ def _field(boundary: str, name: str, value: str) -> bytes:
 
 
 def _multipart(model: str, wav: bytes, semitone_shift: int,
-               retrieval_blend: float, f0_method: str, rms_mix_rate: float,
+               retrieval_blend: float, f0_method: str | None, rms_mix_rate: float,
                unvoiced_protection: float) -> tuple[bytes, str]:
     boundary = "----JulietteRVC" + uuid.uuid4().hex
     chunks = [
         _field(boundary, "model_id", model),
         _field(boundary, "semitone_shift", str(semitone_shift)),
         _field(boundary, "retrieval_blend", str(retrieval_blend)),
-        _field(boundary, "f0_method", f0_method),
+        *([_field(boundary, "f0_method", f0_method)] if f0_method is not None else []),
         _field(boundary, "rms_mix_rate", f"{rms_mix_rate:.3f}"),
         _field(boundary, "unvoiced_protection", f"{unvoiced_protection:.3f}"),
         (
@@ -49,7 +49,7 @@ def _multipart(model: str, wav: bytes, semitone_shift: int,
 
 def convert_wav(wav: bytes, model: str, *, endpoint: str | None = None,
                 timeout: float = 180.0, semitone_shift: int = 0,
-                retrieval_blend: float = 0.0, f0_method: str = "rmvpe",
+                retrieval_blend: float = 0.0, f0_method: str | None = None,
                 rms_mix_rate: float = 0.25, unvoiced_protection: float = 0.33) -> bytes:
     """Convert TTS-generated WAV through POST /v1/rvc/convert."""
     if not isinstance(wav, bytes) or len(wav) < 44:
@@ -62,7 +62,7 @@ def convert_wav(wav: bytes, model: str, *, endpoint: str | None = None,
         raise ValueError("semitone_shift must be between -24 and 24")
     if not 0.0 <= float(retrieval_blend) <= 1.0:
         raise ValueError("retrieval_blend must be between 0 and 1")
-    if f0_method not in {"crepe", "rmvpe", "fcpe", "hybrid[crepe+rmvpe]", "hybrid[crepe+fcpe]", "hybrid[rmvpe+fcpe]", "hybrid[crepe+rmvpe+fcpe]"}:
+    if f0_method is not None and f0_method not in {"crepe", "rmvpe", "fcpe", "hybrid[crepe+rmvpe]", "hybrid[crepe+fcpe]", "hybrid[rmvpe+fcpe]", "hybrid[crepe+rmvpe+fcpe]"}:
         raise ValueError("unsupported f0_method")
     if not 0.0 <= float(rms_mix_rate) <= 1.0:
         raise ValueError("rms_mix_rate must be between 0 and 1")
