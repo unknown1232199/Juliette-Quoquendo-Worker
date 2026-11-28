@@ -62,6 +62,22 @@ class RVCAdapterTests(unittest.TestCase):
         self.assertIn(b'kasane-teto-synthv-rvc-v2', request.data)
         self.assertIn(b'name="file"; filename="tts-input.wav"', request.data)
 
+
+    @patch("urllib.request.urlopen")
+    def test_can_request_rmvpe_without_transposing_pitch(self, urlopen):
+        urlopen.return_value = FakeResponse()
+        rvc_adapter.convert_wav(
+            WAV,
+            "hf-dafeiyu-rvc-v2",
+            semitone_shift=0,
+            f0_method="rmvpe",
+            rms_mix_rate=0.25,
+            unvoiced_protection=0.33,
+        )
+        payload = urlopen.call_args.args[0].data
+        self.assertIn(b'name="f0_method"\\r\\n\\r\\nrmvpe\\r\\n', payload)
+        self.assertIn(b'name="semitone_shift"\\r\\n\\r\\n0\\r\\n', payload)
+
     def test_validates_conversion_options(self):
         with self.assertRaises(ValueError):
             rvc_adapter.convert_wav(WAV, "test", semitone_shift=25)
