@@ -22,7 +22,15 @@ class RVCStageTests(unittest.IsolatedAsyncioTestCase):
                 WAV, {"rvc_enabled": True, "rvc_model": MODEL}
             )
         self.assertEqual(result, WAV)
-        convert.assert_called_once_with(WAV, MODEL)
+        convert.assert_called_once_with(
+            WAV,
+            MODEL,
+            semitone_shift=0,
+            retrieval_blend=0.0,
+            f0_method=None,
+            rms_mix_rate=0.25,
+            unvoiced_protection=0.33,
+        )
 
     async def test_model_must_be_enabled_locally(self):
         with patch.object(rvc_stage, "get_model", return_value=None):
