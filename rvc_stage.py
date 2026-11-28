@@ -64,7 +64,7 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
     if get_model(model_id) is None:
         raise RVCError(f"RVC model is missing or disabled: {model_id}")
     if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
-        if config.get("rvc_fallback", True):
+        if config.get("rvc_fallback", False):
             return audio
         raise RVCError("RVC only accepts WAV audio from the TTS provider")
     if len(audio) > MAX_AUDIO:
@@ -73,7 +73,16 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
         raise RVCError("TTS WAV exceeds the 12 MB RVC limit")
 
     try:
-        converted = await asyncio.to_thread(convert_wav, audio, model_id)
+        converted = await asyncio.to_thread(
+            convert_wav,
+            audio,
+            model_id,
+            semitone_shift=int(config.get("rvc_semitone_shift", 0)),
+            retrieval_blend=float(config.get("rvc_retrieval_blend", 0.0)),
+            f0_method=str(config.get("rvc_f0_method", "rmvpe")),
+            rms_mix_rate=float(config.get("rvc_rms_mix_rate", 0.25)),
+            unvoiced_protection=float(config.get("rvc_unvoiced_protection", 0.33)),
+        )
         if len(converted) > MAX_AUDIO:
             raise RVCError("Converted WAV exceeds the 12 MB limit")
         return converted
