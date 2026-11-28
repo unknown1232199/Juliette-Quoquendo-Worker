@@ -79,7 +79,7 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
             model_id,
             semitone_shift=int(config.get("rvc_semitone_shift", 0)),
             retrieval_blend=float(config.get("rvc_retrieval_blend", 0.0)),
-            f0_method=str(config.get("rvc_f0_method", "rmvpe")),
+            f0_method=(str(config["rvc_f0_method"]) if config.get("rvc_f0_method") else None),
             rms_mix_rate=float(config.get("rvc_rms_mix_rate", 0.25)),
             unvoiced_protection=float(config.get("rvc_unvoiced_protection", 0.33)),
         )
