@@ -154,7 +154,7 @@ def synthesize(text: str, voice: str = "Jorge") -> bytes:
 
     if _engine() == "voicestudio":
         try:
-            return synthesize_voicestudio(text, voice=voice)
+            return synthesize_voicestudio(text, voice=(os.getenv("VOICESTUDIO_VOICE") if voice == "Jorge" and os.getenv("VOICESTUDIO_VOICE") else voice))
         except Exception as exc:
             raise QuoquendoError(str(exc)) from exc
 
