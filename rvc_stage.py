@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 
 from rvc_adapter import RVCError, convert_wav
-from rvc_project_adapter import convert_wav as convert_with_rvc_project
+from rvc_project_adapter import convert_wav as convert_with_rvc_project, list_remote_models
 
 MAX_AUDIO = 12 * 1024 * 1024
 CATALOG_PATH = Path(__file__).with_name("rvc_models.json")
@@ -26,6 +26,10 @@ def load_catalog() -> dict:
 
 
 def available_models() -> list[dict]:
+    if selected_backend() == "rvc-project-api":
+        remote = list_remote_models()
+        if remote:
+            return [{**item, "enabled": True, "source": "google-drive"} for item in remote]
     models = load_catalog().get("models", [])
     if not isinstance(models, list):
         return []
