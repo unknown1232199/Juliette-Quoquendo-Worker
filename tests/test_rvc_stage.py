@@ -80,7 +80,8 @@ class RVCStageTests(unittest.IsolatedAsyncioTestCase):
                 )
 
     async def test_fallback_returns_original_on_service_error(self):
-        with patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}), \
+        with patch.object(rvc_stage, "selected_backend", return_value="engine"), \
+             patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}), \
              patch.object(rvc_stage, "convert_wav", side_effect=RuntimeError("offline")):
             result = await rvc_stage.process_tts_audio(
                 WAV, {"rvc_enabled": True, "rvc_model": MODEL, "rvc_fallback": True}
@@ -88,7 +89,8 @@ class RVCStageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, WAV)
 
     async def test_disabled_fallback_propagates_error(self):
-        with patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}), \
+        with patch.object(rvc_stage, "selected_backend", return_value="engine"), \
+             patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}), \
              patch.object(rvc_stage, "convert_wav", side_effect=RuntimeError("offline")):
             with self.assertRaises(RuntimeError):
                 await rvc_stage.process_tts_audio(
