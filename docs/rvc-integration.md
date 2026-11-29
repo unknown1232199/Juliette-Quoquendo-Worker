@@ -24,7 +24,7 @@ For either backend, set:
 - `JULIETTE_RVC_URL`: HTTPS base URL of the selected service, without its route.
 - `JULIETTE_RVC_API_KEY`: API key configured in that service.
 
-For the standalone API, model catalog entries can supply a shared Drive folder or a Drive ZIP file. The Teto entry currently uses a single-file ZIP URL (`archive_format: "zip"`), which Quoquendo passes to the API as `drive-file-zip`. `GET /models` lists imported checkpoints in the remote cache. An optional `JULIETTE_RVC_LIBRARY_URL` can still supply a shared Drive source; choose its type with `JULIETTE_RVC_LIBRARY_FORMAT`.
+Recommended setup: configure `JULIETTE_RVC_DRIVE_FOLDER_URL` on the standalone API with the shared Drive folder containing your voice library. The API automatically syncs it on `GET /models` at the configured interval (default 15 minutes), and supports `?refresh=true` for an immediate scan. Quoquendo fetches that live catalog whenever it lists available models, so new `.pth` files appear without editing `rvc_models.json`. Keep the API model cache on persistent storage. Individual ZIP imports remain available as a fallback.
 
 Never commit API keys. Keep models disabled until the remote service has the matching checkpoint and a real conversion test succeeds.
 
