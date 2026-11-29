@@ -297,8 +297,7 @@ def download_library(url: str, model_id: str, kind: str) -> None:
                         with zf.open(item) as source, target.open("wb") as output:
                             shutil.copyfileobj(source, output)
                 archive.unlink(missing_ok=True)
-                shutil.rmtree(staging / "extracted", ignore_errors=False)
-                (staging / "extracted").replace(staging / "archive")
+                extract_dir.replace(staging / "archive")
             total = sum(p.stat().st_size for p in staging.rglob("*") if p.is_file())
             if total > MAX_MODEL_DOWNLOAD:
                 raise HTTPException(status_code=413, detail="Downloaded model library exceeds configured size limit")
@@ -335,15 +334,21 @@ def health() -> dict[str, Any]:
             "rvc_cli": shutil.which(RVC_BIN) is not None}
 
 
+@app.get("/models")
+def models(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    authorize(authorization)
+    return {"models": list_models()}
+
+
 @app.post("/convert")
 def convert(body: ConvertRequest, authorization: str | None = Header(default=None)) -> dict[str, str]:
     authorize(authorization)
     if body.input_format.lower() != "wav":
         raise HTTPException(status_code=400, detail="Only WAV input is supported")
     if body.model_download_url:
-        if body.model_download_format != "drive-folder":
-            raise HTTPException(status_code=400, detail="Only drive-folder model sources are supported")
-        download_library(body.model_download_url)
+        if body.model_download_format not in {"drive-folder", "drive-file-zip"}:
+            raise HTTPException(status_code=400, detail="Supported model sources: drive-folder, drive-file-zip")
+        download_library(body.model_download_url, body.model, body.model_download_format)
     checkpoint, index = locate_model(body.model)
     try:
         audio = base64.b64decode(body.audio_base64, validate=True)
