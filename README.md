@@ -205,3 +205,42 @@ seconds (default: 90). Set `QUOQUENDO_TIMEOUT=120` for especially long texts or
 slower hosts. Requests are serialized intentionally to keep memory use bounded
 on small shared hosting plans; this does not make synthesis itself faster than
 the underlying engine, but removes repeated process and voice initialization.
+
+
+## Optional remote VoiceStudio provider
+
+VoiceStudio can be used as an additional HTTP TTS provider without installing
+its large model stack inside this worker. The worker only calls a separately
+running VoiceStudio server; it does not start, download, or host VoiceStudio.
+
+Select it through the existing adapter interface:
+
+```sh
+QUOQUENDO_ENGINE=voicestudio
+VOICESTUDIO_BASE_URL=https://your-voicestudio-host
+VOICESTUDIO_API_KEY=your-bearer-token
+VOICESTUDIO_MODEL=tts-1
+VOICESTUDIO_VOICE=default
+```
+
+The provider uses VoiceStudio's OpenAI-compatible `POST /v1/audio/speech`
+route with `response_format=wav`. Voice discovery uses
+`GET /v1/audio/voices`; `voices()` returns the profile IDs (or names)
+reported by that endpoint. Set `VOICESTUDIO_MODEL` to an installed engine ID
+such as `omnivoice` when you want to pin a specific engine; `tts-1` uses
+the active VoiceStudio engine. Set `VOICESTUDIO_VOICE` to a saved voice ID,
+profile name, or supported preset.
+
+Optional settings:
+
+- `VOICESTUDIO_TIMEOUT`: request timeout in seconds (default 90).
+- `OMNIVOICE_API_KEY`: fallback bearer key if `VOICESTUDIO_API_KEY` is unset.
+- `VOICESTUDIO_ALLOW_INSECURE_HTTP=1`: explicit opt-in for a remote HTTP
+  endpoint. HTTPS is required by default for non-loopback hosts.
+
+The adapter validates the returned WAV and does not change the existing
+Quoquendo, LoqDave, or RVC implementations. It does not install or host
+VoiceStudio. The server must be deployed separately and have the selected
+engine and voice available. The tests mock HTTP responses; they verify the
+client contract and WAV handling, not a live VoiceStudio installation or
+real synthesis quality.
