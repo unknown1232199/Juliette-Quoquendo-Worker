@@ -91,6 +91,13 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
             converter = convert_wav
         elif backend == "rvc-project-api":
             converter = convert_with_rvc_project
+            model_info = get_model(model_id) or {}
+            options["model_download_url"] = model_info.get("download_url")
+            archive_format = model_info.get("archive_format")
+            if archive_format == "zip":
+                options["model_download_format"] = "drive-file-zip"
+            elif model_info.get("download_url"):
+                options["model_download_format"] = "drive-folder"
         else:
             raise RVCError(f"Unsupported JULIETTE_RVC_BACKEND: {backend}")
 
