@@ -18,7 +18,7 @@ class LoqDaveAdapterTests(unittest.TestCase):
             synthesize(" ")
 
     def test_reads_valid_wav(self):
-        wav = b"RIFF" + b"\\x00\\x00\\x00\\x00" + b"WAVE" + b"test"
+        wav = b"RIFF" + b"\x00\x00\x00\x00" + b"WAVE" + b"test"
         with tempfile.TemporaryDirectory() as folder:
             binary = Path(folder) / "loqdave"
             binary.touch()
