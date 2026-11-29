@@ -76,9 +76,9 @@ def voices() -> list[str]:
         if isinstance(item, str) and item.strip():
             names[item.strip().casefold()] = item.strip()
         elif isinstance(item, dict):
-            value = item.get("voice_id") or item.get("id") or item.get("name")
-            if isinstance(value, str) and value.strip():
-                names[value.strip().casefold()] = value.strip()
+            for value in (item.get("voice_id"), item.get("id"), item.get("name")):
+                if isinstance(value, str) and value.strip():
+                    names[value.strip().casefold()] = value.strip()
     return sorted(names.values(), key=str.casefold)
 
 
