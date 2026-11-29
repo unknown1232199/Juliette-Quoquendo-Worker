@@ -117,6 +117,9 @@ def patch_loquendo(source: str) -> str:
 def validate(downloads: dict[str, bytes]) -> None:
     for name in ("rvc_adapter.py", "rvc_project_adapter.py", "rvc_hf_space_adapter.py", "rvc_stage.py", "rvc_drive_support.py"):
         ast.parse(downloads[name].decode("utf-8"), filename=name)
+    requirements = downloads["requirements.txt"].decode("utf-8")
+    if "gradio_client" not in requirements or "gdown" not in requirements:
+        raise RuntimeError("RVC external backend dependencies are missing")
     catalog = json.loads(downloads["rvc_models.json"].decode("utf-8"))
     if not isinstance(catalog, dict) or not isinstance(catalog.get("models"), list):
         raise RuntimeError("Invalid RVC model catalog")
@@ -145,6 +148,7 @@ def main() -> int:
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     staged: dict[str, Path] = {}
+    requirements_path: Path | None = None
     try:
         for name, data in staged_data.items():
             fd, temp_name = tempfile.mkstemp(prefix=".rvc-sync-", dir=ROOT)
@@ -154,7 +158,17 @@ def main() -> int:
                 os.fsync(stream.fileno())
             staged[name] = Path(temp_name)
 
-        fd, requirements_name = tempfile.mkstemp(prefix=".rvc-requirements-", suffix=".txt", dir=ROOT)\n        requirements_path = Path(requirements_name)\n        with os.fdopen(fd, "wb") as stream:\n            stream.write(downloads["requirements.txt"])\n        print("Installing external RVC client dependencies...")\n        subprocess.run(\n            [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-r", str(requirements_path)],\n            check=True,\n        )\n\n        targets = (*FILES, LOQUENDO_FILE)
+        fd, requirements_name = tempfile.mkstemp(prefix=".rvc-requirements-", suffix=".txt", dir=ROOT)
+        requirements_path = Path(requirements_name)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(downloads["requirements.txt"])
+        print("Installing external RVC client dependencies...")
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-r", str(requirements_path)],
+            check=True,
+        )
+
+        targets = (*FILES, LOQUENDO_FILE)
         for name in targets:
             target = ROOT / name
             if target.exists():
@@ -173,6 +187,8 @@ def main() -> int:
                 path.unlink(missing_ok=True)
             except OSError:
                 pass
+        if requirements_path is not None:
+            requirements_path.unlink(missing_ok=True)
 
     print("RVC support and /rvc_drive installed. No bot restart was performed.")
     print("The model remains disabled until remote download validation and inference tests pass.")
