@@ -27,6 +27,10 @@ RVC_BIN = os.getenv("RVC_BIN", "rvc")
 MAX_AUDIO = 12 * 1024 * 1024
 MAX_MODEL_DOWNLOAD = int(os.getenv("RVC_MAX_DOWNLOAD_BYTES", str(3 * 1024**3)))
 MAX_ARCHIVE_FILES = int(os.getenv("RVC_MAX_ARCHIVE_FILES", "500"))
+DRIVE_FOLDER_URL = os.getenv("JULIETTE_RVC_DRIVE_FOLDER_URL", "").strip()
+LIBRARY_DIR = CACHE_DIR / "library"
+LIBRARY_SYNC_SECONDS = max(60, int(os.getenv("RVC_LIBRARY_SYNC_SECONDS", "900")))
+_last_library_sync = 0.0
 DOWNLOAD_LOCK = threading.Lock()
 INFER_LOCK = threading.Lock()
 
@@ -72,7 +76,10 @@ def list_models() -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     if not CACHE_DIR.exists():
         return found
-    for checkpoint in sorted(CACHE_DIR.rglob("*.pth")):
+    roots = [LIBRARY_DIR] if LIBRARY_DIR.exists() else []
+    roots.extend(p for p in CACHE_DIR.iterdir() if p.is_dir() and p != LIBRARY_DIR and not p.name.endswith(".staging"))
+    checkpoints = sorted(checkpoint for root in roots for checkpoint in root.rglob("*.pth"))
+    for checkpoint in checkpoints:
         if not checkpoint.is_file() or checkpoint.stat().st_size <= 1024 * 1024:
             continue
         indexes = sorted(checkpoint.parent.glob("*.index"))
@@ -83,9 +90,10 @@ def list_models() -> list[dict[str, Any]]:
             }
         ]
         index = paired[0] if len(paired) == 1 else indexes[0] if len(indexes) == 1 else None
-        relative = checkpoint.relative_to(CACHE_DIR)
+        relative = checkpoint.relative_to(LIBRARY_DIR) if LIBRARY_DIR in checkpoint.parents else checkpoint.relative_to(CACHE_DIR)
+        model_id = re.sub(r"[^a-zA-Z0-9_-]", "-", checkpoint.stem).strip("-")[:128] or "rvc-model"
         found.append({
-            "id": relative.parts[0] if len(relative.parts) > 1 else checkpoint.stem,
+            "id": model_id,
             "name": checkpoint.stem,
             "checkpoint": checkpoint.name,
             "index": index.name if index else None,
@@ -96,7 +104,8 @@ def list_models() -> list[dict[str, Any]]:
 
 def locate_model(model_id: str) -> tuple[Path, Path | None]:
     root = model_cache_dir(model_id)
-    checkpoints = [p for p in root.rglob("*.pth") if p.is_file()] if root.exists() else []
+    library_matches = [p for p in LIBRARY_DIR.rglob("*.pth") if p.is_file() and re.sub(r"[^a-z0-9]", "-", p.stem.lower()).strip("-")[:128] == model_id] if LIBRARY_DIR.exists() else []
+    checkpoints = library_matches or ([p for p in root.rglob("*.pth") if p.is_file()] if root.exists() else [])
     if not checkpoints:
         raise HTTPException(status_code=404, detail="No .pth checkpoint found for this model in its downloaded cache")
     normalized = re.sub(r"[^a-z0-9]", "", model_id.lower())
@@ -217,6 +226,55 @@ def download_library(url: str, model_id: str, kind: str) -> None:
             raise
 
 
+
+def sync_drive_library(force: bool = False) -> None:
+    global _last_library_sync
+    import time
+
+    if not DRIVE_FOLDER_URL:
+        return
+    now = time.time()
+    if not force and now - _last_library_sync < LIBRARY_SYNC_SECONDS:
+        return
+    with DOWNLOAD_LOCK:
+        now = time.time()
+        if not force and now - _last_library_sync < LIBRARY_SYNC_SECONDS:
+            return
+        validate_drive_url(DRIVE_FOLDER_URL, "drive-folder")
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        staging = CACHE_DIR / "library.staging"
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir(parents=True, exist_ok=True)
+        try:
+            result = gdown.download_folder(
+                url=DRIVE_FOLDER_URL, output=str(staging), quiet=True,
+                use_cookies=False, remaining_ok=True,
+            )
+            if not result:
+                raise HTTPException(status_code=502, detail="Google Drive library sync failed; verify folder sharing and quota")
+            checkpoints = [p for p in staging.rglob("*.pth") if p.is_file()]
+            if any(p.stat().st_size <= 1024 * 1024 for p in checkpoints):
+                raise HTTPException(status_code=422, detail="Library contains an invalid or incomplete .pth file")
+            if not checkpoints:
+                raise HTTPException(status_code=422, detail="No .pth checkpoints found in the shared Drive folder")
+            for checkpoint in checkpoints:
+                indexes = list(checkpoint.parent.glob("*.index"))
+                if len(indexes) > 1:
+                    named = [p for p in indexes if p.stem.casefold() in {checkpoint.stem.casefold(), checkpoint.stem.casefold() + "_added"}]
+                    if len(named) != 1:
+                        raise HTTPException(status_code=409, detail=f"Cannot safely pair indexes for {checkpoint.name}")
+            previous = CACHE_DIR / "library.previous"
+            shutil.rmtree(previous, ignore_errors=True)
+            if LIBRARY_DIR.exists():
+                LIBRARY_DIR.replace(previous)
+            staging.replace(LIBRARY_DIR)
+            shutil.rmtree(previous, ignore_errors=True)
+            _last_library_sync = time.time()
+        except Exception:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
+
+
 def check_wav(data: bytes) -> None:
     if len(data) < 44 or len(data) > MAX_AUDIO or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         raise HTTPException(status_code=400, detail="Input must be a valid WAV under 12 MB")
@@ -246,9 +304,10 @@ def health() -> dict[str, Any]:
 
 
 @app.get("/models")
-def models(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+def models(authorization: str | None = Header(default=None), refresh: bool = False) -> dict[str, Any]:
     authorize(authorization)
-    return {"models": list_models()}
+    sync_drive_library(force=refresh)
+    return {"models": list_models(), "auto_sync_seconds": LIBRARY_SYNC_SECONDS if DRIVE_FOLDER_URL else None}
 
 
 @app.post("/convert")
