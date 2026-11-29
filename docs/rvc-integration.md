@@ -24,7 +24,7 @@ For either backend, set:
 - `JULIETTE_RVC_URL`: HTTPS base URL of the selected service, without its route.
 - `JULIETTE_RVC_API_KEY`: API key configured in that service.
 
-For the standalone API, optionally set `JULIETTE_RVC_LIBRARY_URL` to a shared Google Drive folder containing the model checkpoint and optional index. The API currently accepts folder URLs, not single-file links.
+For the standalone API, model catalog entries can supply a shared Drive folder or a Drive ZIP file. The Teto entry currently uses a single-file ZIP URL (`archive_format: "zip"`), which Quoquendo passes to the API as `drive-file-zip`. `GET /models` lists imported checkpoints in the remote cache. An optional `JULIETTE_RVC_LIBRARY_URL` can still supply a shared Drive source; choose its type with `JULIETTE_RVC_LIBRARY_FORMAT`.
 
 Never commit API keys. Keep models disabled until the remote service has the matching checkpoint and a real conversion test succeeds.
 
