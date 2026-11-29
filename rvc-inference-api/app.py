@@ -26,7 +26,7 @@ MAX_MODEL_DOWNLOAD = int(os.getenv("RVC_MAX_DOWNLOAD_BYTES", str(3 * 1024**3)))
 DOWNLOAD_LOCK = threading.Lock()
 INFER_LOCK = threading.Lock()
 
-app = FastAPI(title="Juliette RVC Inference API", version="0.1.0")
+app = FastAPI(title="Juliette RVC Inference API", version="0.2.0")
 
 
 class ConvertRequest(BaseModel):
@@ -35,6 +35,11 @@ class ConvertRequest(BaseModel):
     audio_base64: str
     model_download_url: str | None = None
     model_download_format: str = "drive-folder"
+    pitch: int = Field(default=0, ge=-24, le=24)
+    f0_method: str = Field(default="rmvpe", pattern="^(pm|rmvpe)$")
+    index_rate: float = Field(default=0.75, ge=0.0, le=1.0)
+    rms_mix_rate: float = Field(default=0.25, ge=0.0, le=1.0)
+    protect: float = Field(default=0.33, ge=0.0, le=0.5)
 
 
 def authorize(value: str | None) -> None:
@@ -86,7 +91,6 @@ def download_library(url: str) -> None:
     validate_drive_folder(url)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     with DOWNLOAD_LOCK:
-        # Reuse a populated cache. Refreshing is an explicit operator action.
         if any(CACHE_DIR.rglob("*.pth")):
             return
         staging = CACHE_DIR.with_name(CACHE_DIR.name + ".staging")
@@ -157,9 +161,13 @@ def convert(body: ConvertRequest, authorization: str | None = Header(default=Non
         tmpdir = Path(tmp)
         input_path, output_path = tmpdir / "input.wav", tmpdir / "output.wav"
         input_path.write_bytes(audio)
-        command = [RVC_BIN, "infer", "-m", str(checkpoint), "-i", str(input_path), "-o", str(output_path),
-                   "--pitch", "0", "--f0-method", "rmvpe", "--index-rate", "0.75"]
-        if index:
+        command = [
+            RVC_BIN, "infer", "-m", str(checkpoint), "-i", str(input_path), "-o", str(output_path),
+            "--pitch", str(body.pitch), "--f0-method", body.f0_method,
+            "--index-rate", str(body.index_rate), "--rms-mix-rate", str(body.rms_mix_rate),
+            "--protect", str(body.protect),
+        ]
+        if index and body.index_rate > 0:
             command.extend(["--index", str(index)])
         try:
             with INFER_LOCK:

@@ -32,6 +32,27 @@ class RVCStageTests(unittest.IsolatedAsyncioTestCase):
             unvoiced_protection=0.33,
         )
 
+    async def test_rvc_project_backend_uses_standalone_adapter(self):
+        with patch.object(rvc_stage, "selected_backend", return_value="rvc-project-api"), \
+             patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}), \
+             patch.object(rvc_stage, "convert_with_rvc_project", return_value=WAV) as convert:
+            result = await rvc_stage.process_tts_audio(
+                WAV, {"rvc_enabled": True, "rvc_model": MODEL, "rvc_semitone_shift": 7}
+            )
+        self.assertEqual(result, WAV)
+        convert.assert_called_once_with(
+            WAV, MODEL, semitone_shift=7, retrieval_blend=0.0, f0_method=None,
+            rms_mix_rate=0.25, unvoiced_protection=0.33,
+        )
+
+    async def test_unknown_backend_is_not_silently_used(self):
+        with patch.object(rvc_stage, "selected_backend", return_value="unknown"), \
+             patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}):
+            with self.assertRaisesRegex(rvc_stage.RVCError, "Unsupported JULIETTE_RVC_BACKEND"):
+                await rvc_stage.process_tts_audio(
+                    WAV, {"rvc_enabled": True, "rvc_model": MODEL, "rvc_fallback": False}
+                )
+
     async def test_model_must_be_enabled_locally(self):
         with patch.object(rvc_stage, "get_model", return_value=None):
             with self.assertRaisesRegex(rvc_stage.RVCError, "missing or disabled"):

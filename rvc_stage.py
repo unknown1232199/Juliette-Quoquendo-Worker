@@ -1,8 +1,7 @@
 """Async post-processing stage for generated TTS audio.
 
-RVC inference runs in Juliette-RVC-Engine. This stage only forwards the WAV
-created by the existing TTS provider and a model ID enabled in the local
-catalog. The remote engine independently requires the model to be active.
+The Discord bot stays lightweight. Select either the existing Engine API or
+the separate RVC-Project inference API through JULIETTE_RVC_BACKEND.
 """
 from __future__ import annotations
 
@@ -12,6 +11,7 @@ import os
 from pathlib import Path
 
 from rvc_adapter import RVCError, convert_wav
+from rvc_project_adapter import convert_wav as convert_with_rvc_project
 
 MAX_AUDIO = 12 * 1024 * 1024
 CATALOG_PATH = Path(__file__).with_name("rvc_models.json")
@@ -46,10 +46,15 @@ def model_exists(model_id: str) -> bool:
     return get_model(model_id) is not None
 
 
+def selected_backend() -> str:
+    return os.getenv("JULIETTE_RVC_BACKEND", "engine").strip().lower()
+
+
 def service_configured() -> bool:
     return bool(
         os.getenv("JULIETTE_RVC_URL", "").strip().startswith("https://")
         and os.getenv("JULIETTE_RVC_API_KEY", "").strip()
+        and selected_backend() in {"engine", "rvc-project-api"}
     )
 
 
@@ -72,17 +77,24 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
             return audio
         raise RVCError("TTS WAV exceeds the 12 MB RVC limit")
 
+    options = {
+        "semitone_shift": int(config.get("rvc_semitone_shift", 0)),
+        "retrieval_blend": float(config.get("rvc_retrieval_blend", 0.0)),
+        "f0_method": (str(config["rvc_f0_method"]) if config.get("rvc_f0_method") else None),
+        "rms_mix_rate": float(config.get("rvc_rms_mix_rate", 0.25)),
+        "unvoiced_protection": float(config.get("rvc_unvoiced_protection", 0.33)),
+    }
+
     try:
-        converted = await asyncio.to_thread(
-            convert_wav,
-            audio,
-            model_id,
-            semitone_shift=int(config.get("rvc_semitone_shift", 0)),
-            retrieval_blend=float(config.get("rvc_retrieval_blend", 0.0)),
-            f0_method=(str(config["rvc_f0_method"]) if config.get("rvc_f0_method") else None),
-            rms_mix_rate=float(config.get("rvc_rms_mix_rate", 0.25)),
-            unvoiced_protection=float(config.get("rvc_unvoiced_protection", 0.33)),
-        )
+        backend = selected_backend()
+        if backend == "engine":
+            converter = convert_wav
+        elif backend == "rvc-project-api":
+            converter = convert_with_rvc_project
+        else:
+            raise RVCError(f"Unsupported JULIETTE_RVC_BACKEND: {backend}")
+
+        converted = await asyncio.to_thread(converter, audio, model_id, **options)
         if len(converted) > MAX_AUDIO:
             raise RVCError("Converted WAV exceeds the 12 MB limit")
         return converted
