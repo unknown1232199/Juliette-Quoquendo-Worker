@@ -26,6 +26,8 @@ def convert_wav(
     f0_method: str | None = None,
     rms_mix_rate: float = 0.25,
     unvoiced_protection: float = 0.33,
+    model_download_url: str | None = None,
+    model_download_format: str | None = None,
 ) -> bytes:
     if not isinstance(wav, bytes) or len(wav) < 44:
         raise ValueError("wav must contain a complete WAV file")
@@ -62,10 +64,13 @@ def convert_wav(
         "rms_mix_rate": float(rms_mix_rate),
         "protect": float(unvoiced_protection),
     }
-    library_url = os.environ.get("JULIETTE_RVC_LIBRARY_URL", "").strip()
+    library_url = (model_download_url or os.environ.get("JULIETTE_RVC_LIBRARY_URL", "")).strip()
     if library_url:
         payload["model_download_url"] = library_url
-        payload["model_download_format"] = "drive-folder"
+        payload["model_download_format"] = (
+            model_download_format
+            or os.environ.get("JULIETTE_RVC_LIBRARY_FORMAT", "drive-folder")
+        )
 
     request = urllib.request.Request(
         base_url + "/convert",
