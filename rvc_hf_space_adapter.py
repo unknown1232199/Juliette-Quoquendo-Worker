@@ -161,7 +161,10 @@ def _call_space(audio_path: Path, model_path: Path, *, pitch: int,
 
     token = os.getenv("JULIETTE_HF_TOKEN", "").strip() or None
     try:
-        client = Client(\n            SPACE_ID, token=token, max_workers=1, verbose=False,\n            httpx_kwargs={"timeout": timeout},\n        )
+        client = Client(
+            SPACE_ID, token=token, max_workers=1, verbose=False,
+            httpx_kwargs={"timeout": timeout},
+        )
         return client.predict(
             audio_files=[handle_file(str(audio_path))],
             file_m=handle_file(str(model_path)),
