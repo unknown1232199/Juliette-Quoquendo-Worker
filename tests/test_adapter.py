@@ -46,8 +46,7 @@ class AdapterTests(unittest.TestCase):
             with patch.dict(os.environ, {
                 "QUOQUENDO_WORKER": str(worker),
                 "QUOQUENDO_DATA": str(data),
-            }), patch("adapter.subprocess.Popen", return_value=process) as popen, \\
-                 patch("adapter.select.select", return_value=([process.stdout], [], [])):
+            }), patch("adapter.subprocess.Popen", return_value=process) as popen, patch("adapter.select.select", return_value=([process.stdout], [], [])):
                 self.assertEqual(synthesize("Hola"), wav)
                 self.assertEqual(synthesize("Otra frase"), wav)
                 self.assertEqual(popen.call_count, 1)
