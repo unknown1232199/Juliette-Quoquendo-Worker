@@ -16,7 +16,8 @@ class RVCStageTests(unittest.IsolatedAsyncioTestCase):
         self.assertIs(await rvc_stage.process_tts_audio(WAV, {"rvc_enabled": True}), WAV)
 
     async def test_enabled_converts_wav(self):
-        with patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}), \
+        with patch.object(rvc_stage, "selected_backend", return_value="engine"), \
+             patch.object(rvc_stage, "get_model", return_value={"id": MODEL, "enabled": True}), \
              patch.object(rvc_stage, "convert_wav", return_value=WAV) as convert:
             result = await rvc_stage.process_tts_audio(
                 WAV, {"rvc_enabled": True, "rvc_model": MODEL}
