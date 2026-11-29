@@ -1,3 +1,5 @@
 # Dependencies for the public Hugging Face RVC ZERO adapter and Drive model downloads.
 gradio_client>=1.12,<2
 gdown>=5.2,<6
+fastapi>=0.110,<1
+uvicorn[standard]>=0.27,<1
