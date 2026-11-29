@@ -104,3 +104,27 @@ def convert_wav(
     if len(converted) < 44 or converted[:4] != b"RIFF" or converted[8:12] != b"WAVE":
         raise RVCError("RVC API did not return a valid WAV")
     return converted
+
+
+
+def list_remote_models(*, refresh: bool = False, timeout: float = 30.0) -> list[dict]:
+    """Return the RVC API's cached Drive library catalog."""
+    base_url = os.environ.get("JULIETTE_RVC_URL", "").strip().rstrip("/")
+    api_key = os.environ.get("JULIETTE_RVC_API_KEY", "").strip()
+    parsed = urllib.parse.urlparse(base_url)
+    if parsed.scheme != "https" or not parsed.netloc or not api_key:
+        return []
+    query = "?refresh=true" if refresh else ""
+    request = urllib.request.Request(
+        base_url + "/models" + query,
+        headers={"Accept": "application/json", "Authorization": f"Bearer {api_key}"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        models = result.get("models", [])
+        return [item for item in models if isinstance(item, dict) and item.get("id")]
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError,
+            UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        return []
