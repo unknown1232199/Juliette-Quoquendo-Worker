@@ -1,7 +1,8 @@
 """Async post-processing stage for generated TTS audio.
 
-The Discord bot stays lightweight. Select either the existing Engine API or
-the separate RVC-Project inference API through JULIETTE_RVC_BACKEND.
+The Discord bot stays lightweight. Select the existing Engine API, the
+standalone RVC-Project API, or the public Hugging Face RVC ZERO Space through
+JULIETTE_RVC_BACKEND.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from rvc_adapter import RVCError, convert_wav
 from rvc_project_adapter import convert_wav as convert_with_rvc_project
+from rvc_hf_space_adapter import convert_wav as convert_with_hf_space
 
 MAX_AUDIO = 12 * 1024 * 1024
 CATALOG_PATH = Path(__file__).with_name("rvc_models.json")
@@ -51,10 +53,13 @@ def selected_backend() -> str:
 
 
 def service_configured() -> bool:
+    backend = selected_backend()
+    if backend == "hf-rvc-zero":
+        return True
     return bool(
         os.getenv("JULIETTE_RVC_URL", "").strip().startswith("https://")
         and os.getenv("JULIETTE_RVC_API_KEY", "").strip()
-        and selected_backend() in {"engine", "rvc-project-api"}
+        and backend in {"engine", "rvc-project-api"}
     )
 
 
@@ -66,7 +71,8 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
     model_id = str(config.get("rvc_model", "")).strip()
     if not model_id:
         return audio
-    if get_model(model_id) is None:
+    model_info = get_model(model_id)
+    if model_info is None:
         raise RVCError(f"RVC model is missing or disabled: {model_id}")
     if not audio.startswith(b"RIFF") or audio[8:12] != b"WAVE":
         if config.get("rvc_fallback", False):
@@ -89,12 +95,16 @@ async def process_tts_audio(audio: bytes, config: dict) -> bytes:
         backend = selected_backend()
         if backend == "engine":
             converter = convert_wav
+            converted = await asyncio.to_thread(converter, audio, model_id, **options)
         elif backend == "rvc-project-api":
-            converter = convert_with_rvc_project
+            converted = await asyncio.to_thread(convert_with_rvc_project, audio, model_id, **options)
+        elif backend == "hf-rvc-zero":
+            converted = await asyncio.to_thread(
+                convert_with_hf_space, audio, model_id, model_info=model_info, **options
+            )
         else:
             raise RVCError(f"Unsupported JULIETTE_RVC_BACKEND: {backend}")
 
-        converted = await asyncio.to_thread(converter, audio, model_id, **options)
         if len(converted) > MAX_AUDIO:
             raise RVCError("Converted WAV exceeds the 12 MB limit")
         return converted
