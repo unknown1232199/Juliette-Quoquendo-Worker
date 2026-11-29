@@ -1,4 +1,3 @@
-# The adapter uses only the Python standard library.
-
+# Dependencies for the public Hugging Face RVC ZERO adapter and Drive model downloads.
 gradio_client>=1.12,<2
 gdown>=5.2,<6
