@@ -25,12 +25,12 @@ class AdapterTests(unittest.TestCase):
                 synthesize("Hola")
 
     def test_persistent_worker_is_reused_and_wav_decoded(self):
-        wav = b"RIFF" + b"\\x00\\x00\\x00\\x00" + b"WAVE" + b"test"
+        wav = b"RIFF" + b"\x00\x00\x00\x00" + b"WAVE" + b"test" + b"\x00" * 28
         response = json.dumps({
             "ok": True,
             "wav_base64": base64.b64encode(wav).decode(),
             "error": None,
-        }) + "\\n"
+        }) + "\n"
 
         process = MagicMock()
         process.poll.return_value = None
