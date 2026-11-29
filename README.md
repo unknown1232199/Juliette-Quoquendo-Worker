@@ -99,3 +99,30 @@ The adapter maps pitch, F0 method, index influence, envelope ratio, and
 consonant protection to the controls exposed by RVC ZERO. It intentionally
 does not enable denoising or reverb, so the returned voice remains suitable
 for Discord TTS.
+
+
+## Automatic Google Drive model discovery
+
+The Drive catalog scanner recursively lists a public folder through the
+official Google Drive v3 API, follows every `nextPageToken`, and discovers
+ZIP model bundles in nested folders. It does not use `gdown.download_folder`
+for enumeration because that method has a known 50-item limitation.
+
+Set `JULIETTE_GOOGLE_DRIVE_API_KEY` to a Google API key with the Google Drive
+API enabled, then run:
+
+```sh
+python rvc_drive_catalog_sync.py
+```
+
+The default folder is the Juliette TTS library. The scanner adds newly found
+ZIPs to `rvc_models.json` with `enabled: false` and a `discovery_status`
+of `discovered`. Discovery is not validation: files must still be downloaded,
+checked for a usable RVC checkpoint/index, and tested through a real conversion
+before they can be enabled. Existing manually curated entries are preserved.
+
+Google Drive's public-folder listing API requires an API key. The scanner
+intentionally fails clearly when the key is missing; it does not silently
+fall back to incomplete or unofficial HTML scraping. This scanner is a
+standalone command at this stage; it is not yet wired to a periodic scheduler
+or deployed to Wispbyte.
