@@ -38,9 +38,9 @@ Set `JULIETTE_RVC_API_KEY` to a long random secret. Keep the service behind HTTP
 
 The Docker image installs the upstream RVC package from its Git repository. That project is actively developed; verify its runtime dependencies and CLI flags on the target host before production use.
 
-## Model library and discovery
+## Automatic Google Drive library
 
-`GET /models` (Bearer-authenticated) lists checkpoints already cached by the service, including their paired index when one can be identified safely. It does not search Drive remotely; importing a catalog entry downloads its configured Drive source into a model-specific cache. The Teto catalog entry currently points to a single ZIP file, so it uses `drive-file-zip`. The archive must actually contain a valid `.pth` checkpoint; an `.index` is optional. Multiple ambiguous checkpoints or index files are rejected instead of guessed.
+Set `JULIETTE_RVC_DRIVE_FOLDER_URL` on the inference service to the shared Google Drive folder containing your voice models. `GET /models` automatically refreshes that folder at most once per `RVC_LIBRARY_SYNC_SECONDS` (default 900 seconds); use `GET /models?refresh=true` to force a scan. The endpoint returns every discovered `.pth` checkpoint and its safely paired optional `.index`. Quoquendo reads this remote catalog when `JULIETTE_RVC_BACKEND=rvc-project-api`, so adding a new model to the shared folder no longer requires editing `rvc_models.json`. Model files are cached in persistent `RVC_MODEL_CACHE`; mount persistent storage there or the library will need to download again after a restart. Keep the Drive folder shared for link access. ZIP catalog imports remain supported for individually configured models, but the shared-folder scan is the recommended workflow.
 
 ## Safety
 
