@@ -29,7 +29,7 @@ class LoqDaveServiceTests(unittest.TestCase):
         self.assertEqual(response.json()["data"][0]["id"], "Dave")
 
     def test_speech_returns_wav(self):
-        wav = b"RIFF" + b"\\x00\\x00\\x00\\x00" + b"WAVE" + b"test"
+        wav = b"RIFF" + b"\x00\x00\x00\x00" + b"WAVE" + b"test"
         with patch("loqdave_service.adapter.synthesize", return_value=wav):
             response = self.client.post(
                 "/v1/audio/speech",
