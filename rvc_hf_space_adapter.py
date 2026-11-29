@@ -153,7 +153,7 @@ def _download_model_bundle(model_info: dict[str, Any]) -> Path:
 
 def _call_space(audio_path: Path, model_path: Path, *, pitch: int,
                 f0_method: str, index_rate: float, rms_mix_rate: float,
-                protect: float) -> Any:
+                protect: float, timeout: float) -> Any:
     try:
         from gradio_client import Client, handle_file
     except ImportError as exc:
@@ -161,7 +161,7 @@ def _call_space(audio_path: Path, model_path: Path, *, pitch: int,
 
     token = os.getenv("JULIETTE_HF_TOKEN", "").strip() or None
     try:
-        client = Client(SPACE_ID, token=token, verbose=False)
+        client = Client(\n            SPACE_ID, token=token, max_workers=1, verbose=False,\n            httpx_kwargs={"timeout": timeout},\n        )
         return client.predict(
             audio_files=[handle_file(str(audio_path))],
             file_m=handle_file(str(model_path)),
