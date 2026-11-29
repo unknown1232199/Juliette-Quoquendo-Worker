@@ -1,1 +1,4 @@
 # The adapter uses only the Python standard library.
+
+gradio_client>=1.12,<2
+gdown>=5.2,<6
