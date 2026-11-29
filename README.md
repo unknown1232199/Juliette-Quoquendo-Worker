@@ -126,3 +126,39 @@ intentionally fails clearly when the key is missing; it does not silently
 fall back to incomplete or unofficial HTML scraping. This scanner is a
 standalone command at this stage; it is not yet wired to a periodic scheduler
 or deployed to Wispbyte.
+
+
+## Optional native Loquendo 6.9 (Dave)
+
+This is an additional provider, separate from the LTTS7/Quoquendo worker.
+It uses the upstream `loqdave` Linux x86_64 executable, which contains one
+built-in English voice (Dave). It does not use `.vcf` files and does not
+replace the Quoquendo worker or RVC stage.
+
+Install the pinned upstream binary:
+
+```sh
+sh scripts/install_loqdave.sh
+```
+
+The installer downloads release `2026.11.01` from
+[`wagwan-piffting-blud/ENDEC_Dave`](https://github.com/wagwan-piffting-blud/ENDEC_Dave/releases/tag/2026.11.01)
+to `bin/loqdave`. It requires an x86_64 Linux host and `curl` or `wget`.
+The binary is not committed to this repository; it is downloaded at deployment
+time. Set `LOQ_DAVE_BIN` if it is installed elsewhere.
+
+Python usage:
+
+```python
+from loqdave_adapter import synthesize
+
+wav_bytes = synthesize("Hello from Juliette")
+```
+
+The adapter writes UTF-8 text to a temporary file (to avoid shell/argv
+encoding issues), invokes Dave at 16 kHz, validates the resulting WAV, and
+returns its bytes. Dave is an English voice; it is not a Spanish voice pack.
+This is a separate provider and must be selected explicitly by the Discord
+bot integration. It does not automatically replace the existing Quoquendo
+provider. The adapter's unit tests mock the binary; they do not prove that the
+upstream executable runs on a particular Wispbyte node.
