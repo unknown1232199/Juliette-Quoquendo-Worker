@@ -98,7 +98,7 @@ def _request_worker(payload: dict) -> dict:
             try:
                 if process.stdin is None or process.stdout is None:
                     raise QuoquendoError("worker pipes are unavailable")
-                process.stdin.write(encoded + "\\n")
+                process.stdin.write(encoded + "\n")
                 process.stdin.flush()
                 ready, _, _ = select.select([process.stdout], [], [], _WORKER_TIMEOUT)
                 if not ready:
