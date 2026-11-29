@@ -130,3 +130,7 @@ def sync_catalog(folder_id: str = FOLDER_ID, api_key: str | None = None) -> dict
     temp.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temp.replace(CATALOG_PATH)
     return {"files_seen": len(files), "archives_added": discovered, "models_total": len(models)}
+
+
+if __name__ == "__main__":
+    print(json.dumps(sync_catalog(), ensure_ascii=False))
