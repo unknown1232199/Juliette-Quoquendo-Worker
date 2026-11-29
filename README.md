@@ -158,7 +158,11 @@ wav_bytes = synthesize("Hello from Juliette")
 The adapter writes UTF-8 text to a temporary file (to avoid shell/argv
 encoding issues), invokes Dave at 16 kHz, validates the resulting WAV, and
 returns its bytes. Dave is an English voice; it is not a Spanish voice pack.
-This is a separate provider and must be selected explicitly by the Discord
-bot integration. It does not automatically replace the existing Quoquendo
-provider. The adapter's unit tests mock the binary; they do not prove that the
-upstream executable runs on a particular Wispbyte node.
+Select it through the existing adapter interface by setting
+`QUOQUENDO_ENGINE=loqdave`. The adapter then exposes only `Dave` from its
+`voices()` function and routes `synthesize()` to the LoqDave executable. Leave
+this variable unset (or set it to `quoquendo`) to retain the LTTS7 worker.
+This changes the engine behind the existing Loquendo provider; it does not
+change the separate RVC post-processing stage. The adapter's unit tests mock
+the binary; they do not prove that the upstream executable runs on a
+particular Wispbyte node.
