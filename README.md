@@ -190,3 +190,18 @@ is an unauthenticated liveness check and does not generate audio.
 
 This creates a deployable service; it does not publish a live endpoint by
 itself. A container host and its deployment credentials are still required.
+
+## Runtime performance
+
+The Python adapter keeps one Quoquendo worker process alive and serializes access
+through a lock, avoiding a fresh OS process for every Discord TTS request. The
+Rust worker caches the last loaded voice/data pair for its lifetime, so repeated
+requests using the same voice do not reload the LTTS7 voice files. Switching the
+voice or data directory refreshes that cache. The worker is stopped cleanly when
+the Python process exits and is restarted if its pipe closes unexpectedly.
+
+Set `QUOQUENDO_TIMEOUT` to adjust the per-request worker response timeout in
+seconds (default: 90). Set `QUOQUENDO_TIMEOUT=120` for especially long texts or
+slower hosts. Requests are serialized intentionally to keep memory use bounded
+on small shared hosting plans; this does not make synthesis itself faster than
+the underlying engine, but removes repeated process and voice initialization.
