@@ -196,7 +196,7 @@ def _first_output_path(result: Any) -> Path:
                 return Path(str(result[key]))
     if hasattr(result, "path") and getattr(result, "path"):
         return Path(str(result.path))
-    if isinstance(result, str):
+    if isinstance(result, (str, os.PathLike)):
         return Path(result)
     raise RVCError("RVC ZERO returned an unsupported audio result")
 
