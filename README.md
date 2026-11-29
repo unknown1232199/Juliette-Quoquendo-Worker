@@ -166,3 +166,27 @@ This changes the engine behind the existing Loquendo provider; it does not
 change the separate RVC post-processing stage. The adapter's unit tests mock
 the binary; they do not prove that the upstream executable runs on a
 particular Wispbyte node.
+
+
+## Hosted LoqDave HTTP API
+
+The repository includes an OpenAI-compatible HTTP wrapper for using Dave
+from a separate Discord bot process. Build and run the included Docker image
+on an x86_64 Linux container host:
+
+```sh
+docker build -f Dockerfile.loqdave -t juliette-loqdave .
+docker run --rm -p 8000:8000 \
+  -e JULIETTE_TTS_API_KEY='replace-with-a-long-random-secret' \
+  juliette-loqdave
+```
+
+Set the bot's Loquendo provider base URL to the deployed service URL and its
+Bearer/API key to the same `JULIETTE_TTS_API_KEY`. The API exposes
+`GET /v1/models` (returns the single `Dave` model) and
+`POST /v1/audio/speech` (accepts `model`, `voice`, and `input`, returns
+WAV bytes). Both endpoints require Bearer authentication. `GET /health`
+is an unauthenticated liveness check and does not generate audio.
+
+This creates a deployable service; it does not publish a live endpoint by
+itself. A container host and its deployment credentials are still required.
