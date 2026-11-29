@@ -11,6 +11,7 @@ import threading
 from pathlib import Path
 
 from loqdave_adapter import synthesize as synthesize_loqdave
+from voicestudio_adapter import voices as voicestudio_voices, synthesize as synthesize_voicestudio
 
 
 class QuoquendoError(RuntimeError):
@@ -119,6 +120,12 @@ def _request_worker(payload: dict) -> dict:
 
 
 def voices() -> list[str]:
+    if _engine() == "voicestudio":
+        try:
+            return voicestudio_voices()
+        except Exception as exc:
+            raise QuoquendoError(str(exc)) from exc
+
     if _engine() == "loqdave":
         binary = Path(os.getenv("LOQ_DAVE_BIN", "").strip() or Path(__file__).with_name("bin") / "loqdave")
         return ["Dave"] if binary.is_file() else []
@@ -144,6 +151,12 @@ def synthesize(text: str, voice: str = "Jorge") -> bytes:
         raise ValueError("text must not be empty")
     if len(text) > 4000:
         raise ValueError("text exceeds the 4000-character limit")
+
+    if _engine() == "voicestudio":
+        try:
+            return synthesize_voicestudio(text, voice=voice)
+        except Exception as exc:
+            raise QuoquendoError(str(exc)) from exc
 
     if _engine() == "loqdave":
         if voice.strip().lower() not in {"dave", "loqdave"}:
