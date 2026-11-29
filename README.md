@@ -75,7 +75,7 @@ by this project.
 The worker can use the public [RVC ZERO Space](https://huggingface.co/spaces/r3gm/rvc_zero)
 without creating or modifying a Space under Juliette's Hugging Face account.
 
-Set `JULIETTE_RVC_BACKEND=hf-rvc-zero`. The adapter uploads the TTS WAV and
+The default backend is `hf-rvc-zero`; set `JULIETTE_RVC_BACKEND=engine` or\n`rvc-project-api` only when you intentionally want to use one of the other\nservices. The adapter uploads the TTS WAV and
 the selected model bundle to the Space's public Gradio `/run` queue endpoint.
 It supports the existing catalog's Google Drive ZIP source and Hugging Face
 checkpoint/index sources. The model archive is cached locally in
