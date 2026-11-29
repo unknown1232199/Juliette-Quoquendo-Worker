@@ -13,6 +13,7 @@ import ast
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -20,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BASE = "https://raw.githubusercontent.com/unknown1232199/Juliette-Quoquendo-Worker/main/"
-FILES = ("rvc_adapter.py", "rvc_stage.py", "rvc_models.json", "rvc_drive_support.py")
+FILES = ("rvc_adapter.py", "rvc_project_adapter.py", "rvc_hf_space_adapter.py", "rvc_stage.py", "rvc_models.json", "rvc_drive_support.py", "requirements.txt")
 LOQUENDO_FILE = "loquendo.py"
 ROOT = Path(__file__).resolve().parent
 TIMEOUT = 45
@@ -114,7 +115,7 @@ def patch_loquendo(source: str) -> str:
 
 
 def validate(downloads: dict[str, bytes]) -> None:
-    for name in ("rvc_adapter.py", "rvc_stage.py", "rvc_drive_support.py"):
+    for name in ("rvc_adapter.py", "rvc_project_adapter.py", "rvc_hf_space_adapter.py", "rvc_stage.py", "rvc_drive_support.py"):
         ast.parse(downloads[name].decode("utf-8"), filename=name)
     catalog = json.loads(downloads["rvc_models.json"].decode("utf-8"))
     if not isinstance(catalog, dict) or not isinstance(catalog.get("models"), list):
@@ -153,7 +154,7 @@ def main() -> int:
                 os.fsync(stream.fileno())
             staged[name] = Path(temp_name)
 
-        targets = (*FILES, LOQUENDO_FILE)
+        fd, requirements_name = tempfile.mkstemp(prefix=".rvc-requirements-", suffix=".txt", dir=ROOT)\n        requirements_path = Path(requirements_name)\n        with os.fdopen(fd, "wb") as stream:\n            stream.write(downloads["requirements.txt"])\n        print("Installing external RVC client dependencies...")\n        subprocess.run(\n            [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-r", str(requirements_path)],\n            check=True,\n        )\n\n        targets = (*FILES, LOQUENDO_FILE)
         for name in targets:
             target = ROOT / name
             if target.exists():
