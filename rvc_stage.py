@@ -49,7 +49,7 @@ def model_exists(model_id: str) -> bool:
 
 
 def selected_backend() -> str:
-    return os.getenv("JULIETTE_RVC_BACKEND", "engine").strip().lower()
+    return os.getenv("JULIETTE_RVC_BACKEND", "hf-rvc-zero").strip().lower()
 
 
 def service_configured() -> bool:
